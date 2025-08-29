@@ -1,0 +1,170 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = ["multiSchema"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["lily"]
+}
+
+model Users {
+  user_id       Int      @id @default(autoincrement())
+  username      String   @unique
+  email         String   @unique
+  password      String
+  register_code String?   
+  role          Role     @default(user)
+  refresh_token String?
+  created_at    DateTime @default(now())
+
+  transactions  Transactions[]
+  codes         Codes[]
+  points        Points[]
+  reviews       Reviews[]
+  tickets       Tickets[]
+
+
+  @@schema("lily")
+}
+
+enum Role {
+  admin
+  user
+
+  @@schema("lily")
+}
+
+model Events {
+  event_id       Int           @id @default(autoincrement())
+  title          String
+  image          String
+  description    String
+  location       String
+  event_date     DateTime
+  category       Category
+  price          Float
+  capacity       Int
+  event_status   EventStatus   @default(Upcoming)
+  display_status DisplayStatus @default(Active)
+  created_at     DateTime      @default(now())
+  updated_at     DateTime?     @updatedAt
+
+  transactions  Transactions[]
+  reviews       Reviews[]
+  tickets       Tickets[]
+
+  @@schema("lily")
+}
+
+enum Category {
+  Paid
+  Free
+
+  @@schema("lily")
+}
+
+enum EventStatus {
+  Upcoming
+  Complete
+
+  @@schema("lily")
+}
+
+enum DisplayStatus {
+  Active
+  Inactive
+
+  @@schema("lily")
+}
+
+model Transactions {
+  transaction_id   Int      @id @default(autoincrement())
+  userId           Int
+  eventId          Int
+  buyer_name       String
+  booked_event     String
+  total_price      Float
+  status           Status
+  transaction_date DateTime @default(now())
+
+  user             Users    @relation(fields: [userId], references: [user_id])
+  event            Events   @relation(fields: [eventId], references: [event_id])
+  
+  tickets       Tickets[]
+
+  @@schema("lily")
+}
+
+enum Status {
+  paid
+  pending
+
+  @@schema("lily")
+}
+
+model Codes {
+  code_id         Int       @id @default(autoincrement())
+  userId          Int       @unique
+  referral_code   String    @unique
+  uses            Int
+
+  user             Users    @relation(fields: [userId], references: [user_id])
+
+  @@schema("lily")
+}
+
+model Points {
+  point_id        Int      @id @default(autoincrement())
+  userId          Int      @unique
+  points          Float
+  start_date      DateTime?
+  end_date        DateTime?
+
+  user             Users   @relation(fields: [userId], references: [user_id])
+
+  @@schema("lily")
+}
+
+model Reviews {
+  review_id       Int              @id @default(autoincrement())
+  userId          Int
+  eventId         Int
+  subject         String
+  name            String?          @default("anonymous")
+  rating          Int
+  review_text     String
+  review_date     DateTime         @default(now())
+  
+
+  user             Users           @relation(fields: [userId], references: [user_id])
+  event            Events          @relation(fields: [eventId], references: [event_id])
+
+  @@unique([userId, eventId])
+  @@schema("lily")
+}
+
+model Tickets {
+  ticket_id       Int             @id @default(autoincrement())
+  transactionId   Int             @unique
+  userId          Int
+  eventId         Int
+  event_title     String
+  event_location  String
+  event_due       DateTime
+  event_category  Category
+  created_at      DateTime        @default(now())
+
+  transaction     Transactions    @relation(fields: [transactionId], references: [transaction_id])
+  user            Users           @relation(fields: [userId], references: [user_id])
+  event           Events          @relation(fields: [eventId], references: [event_id])
+
+  @@schema("lily")
+}
